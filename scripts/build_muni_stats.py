@@ -5,7 +5,7 @@
 `address` から scripts/muni.py で市区町村を決めて補う。muni_vintage にある
 first_published / last_updated も市区町村ページに載せる（データの鮮度の開示）。
 
-  cd /home/kojima/work/krefuge && /usr/bin/python3 scripts/build_muni_stats.py
+  cd krefuge && .venv/bin/python scripts/build_muni_stats.py
 """
 import os, sys, json, sqlite3, collections
 

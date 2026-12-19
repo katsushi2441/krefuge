@@ -9,7 +9,7 @@
 区は住所から取る。`名古屋市○区` は住所文字列にそのまま入っているので、
 推測は要らない（名古屋の1,750件のうち区が取れないのは17件）。
 
-  cd /home/kojima/work/krefuge && /usr/bin/python3 scripts/build_ward_stats.py
+  cd krefuge && .venv/bin/python scripts/build_ward_stats.py
 """
 import json
 import os
