@@ -14,12 +14,19 @@ PostGIS も Docker も要りません。Python と GDAL だけで動きます。
 
 ## 2. 展開と依存
 
+GitHub から取得する場合:
+
 ```bash
-unzip krefuge.zip -d /opt/krefuge
-cd /opt/krefuge
+git clone https://github.com/katsushi2441/krefuge.git
+cd krefuge
 python3 -m venv .venv
 .venv/bin/pip install fastapi "uvicorn[standard]" requests
 ```
+
+ZIP で受け取った場合は `unzip krefuge.zip -d /opt/krefuge && cd /opt/krefuge` のあと、同じく venv を作ります。
+以降のコマンドはすべてこのフォルダ（`app/` と `scripts/` がある場所）で実行します。
+
+Python 3.10 未満では起動時に `TypeError: unsupported operand type(s) for |` で止まります（型の書き方が 3.10 以降のもののため。2026-12-19 に 3.8 で確認）。
 
 ## 3. データの取得
 
@@ -30,13 +37,16 @@ mkdir -p data
 cd data
 curl -L -o hinanbasho.zip \
   "https://www.geospatial.jp/ckan/dataset/db74071f-cd0a-406d-ba3d-57c7a25d9925/resource/4db1e885-f688-4a92-aec0-f9ebf960c402/download/00.zip"
-unzip -q hinanbasho.zip -d zenkoku
+unzip -q hinanbasho.zip -d zenkoku   # 展開後 約280MB（ZIP は約6MB）
 
 # 市町村別の公開日・最終更新日(判定結果に「いつ時点か」を出すのに使う)
 curl -o publicHistoryListData.csv \
   "https://hinanmap.gsi.go.jp/hinanjocp/defaultFtpData/publicHistoryCSV/publicHistoryListData.csv"
 cd ..
 ```
+
+`data/publicHistoryListData.csv` はリポジトリにも入っていますが、取得時点のものなので上のとおり取り直してください。
+全国ファイル1本で 115,447件・取り込み約3秒です。都道府県だけに絞る必要はありません（DB は約22MB）。
 
 配布元: https://www.geospatial.jp/ckan/dataset/hinanbasho
 
@@ -49,6 +59,7 @@ cd ..
 .venv/bin/python scripts/load_shelters.py --vintage 2026-06-12
 ```
 
+`--vintage` の日付は自分で調べます。上の例の日付をそのまま書き写さないでください。
 Shapefile の `all.dbf` の更新日が目安です。
 
 ```bash
@@ -67,10 +78,12 @@ ogrinfo -so -al 'data/zenkoku/00_全国/all.shp' | grep DBF_DATE_LAST_UPDATE
 ## 5. 起動
 
 ```bash
-.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 18378
+.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-常駐させる場合は `systemd/krefuge.service` のパスを書き換えて設置します。
+ポート番号は例です。空いている番号を使ってください。外部から直接見せる場合だけ `--host 0.0.0.0` にします。
+
+常駐させる場合は `systemd/krefuge.service` の `WorkingDirectory` と `ExecStart` のパス・ポートを自分の環境に書き換えて設置します。
 
 ```bash
 cp systemd/krefuge.service ~/.config/systemd/user/
@@ -83,11 +96,28 @@ systemctl --user enable --now krefuge
 ## 6. 動作確認
 
 ```bash
-curl 'http://127.0.0.1:18378/healthz'
+curl 'http://127.0.0.1:8000/healthz'
 # {"status":"ok","shelters":115447,"data_vintage":"2026-06-12"}
 
-curl -G 'http://127.0.0.1:18378/api/check' \
-  --data-urlencode 'q=愛知県豊田市一色町' --data 'hazard=landslid'
+curl -G 'http://127.0.0.1:8000/api/check' \
+  --data-urlencode 'q=名古屋市中川区富田町' --data 'hazard=flood'
+```
+
+返る JSON の主な項目: `shelters`（近い順の候補。`walk_minutes`・`distance_m`・`hazards`）、
+`walk_basis`（徒歩時間の根拠）、`data_vintage` と `vintage_scope`（その市町村の時点）。
+`hazard` を `flood` と `quake` で変えると候補が入れ替わります（2026-12-19 確認: 富田町では洪水2位が豊治コミュニティセンター、地震2位が一色中学校）。
+不正な `hazard` は 400 を返します。
+
+住所検索は国土地理院の地名検索APIを使うので、インターネット接続が要ります。
+
+### 地域ページ用の統計（任意）
+
+画面の市区町村ページ・政令市の区ページを出す場合は、取り込みのあとに次を実行してから起動します。
+無くても判定APIは動きます（起動時に「muni_stats を読めません」などと出るだけです）。
+
+```bash
+.venv/bin/python scripts/build_muni_stats.py
+.venv/bin/python scripts/build_ward_stats.py
 ```
 
 ## 7. 徒歩時間を道路網で計算する (任意)
@@ -95,14 +125,42 @@ curl -G 'http://127.0.0.1:18378/api/check' \
 無くても動きます。その場合は直線距離×徒歩80m/分で計算し、
 **結果にその旨が明記されます**(`walk_basis`)。黙って精度を落とすことはしません。
 
+Valhalla を使わない場合も `KREFUGE_VALHALLA` は設定しておくと確実です。
+未設定のときはコード内の既定の接続先を試し、たまたま別のサービスがそこで動いていると
+意図しない相手に問い合わせることになります。使わない場合は、何も動いていない番号を指定します。
+
+```bash
+KREFUGE_VALHALLA=http://127.0.0.1:9 .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+# 結果の walk_basis が「直線距離×徒歩80m/分（道路網エンジン未応答のため代替）」になる
+```
+
 道路網で計算するには Valhalla を立て、環境変数で指すだけです。
 
 ```bash
-KREFUGE_VALHALLA=http://127.0.0.1:8002 .venv/bin/uvicorn app.main:app --port 18378
+KREFUGE_VALHALLA=http://127.0.0.1:8002 .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Valhalla は日本の OSM データからタイルを作って起動します(公式イメージの手順どおり)。
-`/sources_to_targets` を `costing: pedestrian` で使います。
+krefuge が Valhalla に求めるのは、`/sources_to_targets` が `costing: pedestrian` で応答することだけです。
+Valhalla の構築は Valhalla 公式の Docker イメージ（`ghcr.io/valhalla/valhalla-scripted`）の説明に従います。
+参考として、当社が使っている設定の要点を書きます。
+
+```bash
+mkdir -p valhalla_data
+docker run -d --name valhalla -p 127.0.0.1:8002:8002 \
+  -v "$PWD/valhalla_data:/custom_files" \
+  -e tile_urls=https://download.geofabrik.de/asia/japan-latest.osm.pbf \
+  -e serve_tiles=True -e build_admins=False -e build_time_zones=False \
+  -e build_elevation=False -e build_transit=False \
+  ghcr.io/valhalla/valhalla-scripted:latest
+docker logs -f valhalla    # タイルの作成が終わるまで待つ
+```
+
+- 全国版の目安（当社の実績）: OSM データ約2.5GB、作成後のタイル約3.4GB＋同じ大きさの tar 約3.4GB。
+  ダウンロード後のタイル作成は約10分でした。ディスクは10GB程度を見込んでください。
+- 一部の地域だけで足りる場合は、Geofabrik の地方別ファイル（例: 中部 `asia/japan/chubu-latest.osm.pbf`）を
+  `tile_urls` に指定すると小さく早く作れます。地方別ファイルでの所要時間は当社では測っていません。
+- 2回目以降の起動では既存のタイルを使います（`use_tiles_ignore_pbf=True` が既定）。
+  OSM を新しくしたいときはタイルを消して作り直します。
 
 ## 8. レンタルサーバーから公開する (任意)
 
@@ -110,7 +168,7 @@ Valhalla は日本の OSM データからタイルを作って起動します(�
 同じディレクトリに `krefuge_config.php` を作ります。
 
 ```php
-<?php define('KREFUGE_BACKEND', 'http://あなたのサーバー:18378');
+<?php define('KREFUGE_BACKEND', 'http://あなたのサーバー:8000');
 ```
 
 `https://example.com/krefuge.php/` (**末尾スラッシュ必須**) で開きます。
