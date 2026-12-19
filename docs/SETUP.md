@@ -125,12 +125,10 @@ curl -G 'http://127.0.0.1:8000/api/check' \
 無くても動きます。その場合は直線距離×徒歩80m/分で計算し、
 **結果にその旨が明記されます**(`walk_basis`)。黙って精度を落とすことはしません。
 
-Valhalla を使わない場合も `KREFUGE_VALHALLA` は設定しておくと確実です。
-未設定のときはコード内の既定の接続先を試し、たまたま別のサービスがそこで動いていると
-意図しない相手に問い合わせることになります。使わない場合は、何も動いていない番号を指定します。
+`KREFUGE_VALHALLA` を設定しなければ Valhalla には問い合わせず、直線距離で計算します。
 
 ```bash
-KREFUGE_VALHALLA=http://127.0.0.1:9 .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
 # 結果の walk_basis が「直線距離×徒歩80m/分（道路網エンジン未応答のため代替）」になる
 ```
 

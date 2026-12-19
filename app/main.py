@@ -34,7 +34,7 @@ DB = os.path.join(ROOT, "data", "krefuge.db")
 GSI = "https://msearch.gsi.go.jp/address-search/AddressSearch"
 # 標高API。津波・高潮では「その場所が何メートルか」が避難先の判断に直結する
 GSI_ELEV = "https://cyberjapandata2.gsi.go.jp/general/dem/scripts/getelevation.php"
-VALHALLA = os.environ.get("KREFUGE_VALHALLA", "http://127.0.0.1:18359")
+VALHALLA = os.environ.get("KREFUGE_VALHALLA", "").rstrip("/")  # 空なら道路網を使わず直線で代替
 
 STALE_YEARS = 5      # これより古い市町村データには注意書きを出す
 CANDIDATES = 20      # 直線距離で絞ってから徒歩時間を計算する件数
@@ -193,6 +193,8 @@ def walk_times(lat, lon, rows):
     その旨を必ず結果に載せる(黙って精度を落とさない)。"""
     targets = [{"lat": r["lat"], "lon": r["lon"]} for r in rows]
     try:
+        if not VALHALLA:
+            raise RuntimeError("KREFUGE_VALHALLA 未設定")
         res = requests.post(
             f"{VALHALLA}/sources_to_targets",
             json={"sources": [{"lat": lat, "lon": lon}], "targets": targets,
