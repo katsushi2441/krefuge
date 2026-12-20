@@ -465,7 +465,7 @@ button:disabled{opacity:.5}
 <dt>自社のサーバーで動かせますか。</dt><dd>はい。買い切り版を用意しています。住所を外部に送りたくない場合や、自社の拠点データと組み合わせたい場合にご利用ください。</dd>
 </dl>
 </section>
-<!--kurage-only--><p style="font-size:13px;margin-top:10px"><strong>このシステムを事務所・自治体・会社の名前で公開する:</strong> <a href="https://kappstore.exbridge.jp/app.php?id=162f155897390072&ref=krefuge" target="_blank" rel="noopener">買い切り 55,000円（税込）・ソースコード同梱（Kurage App Store）</a>／議員・政党事務所の方は <a href="/bousai-giin.html">地域防災情報サービス</a>、名古屋市内は <a href="https://exbridge.jp/ai-it-komon.html?ref=krefuge" target="_blank" rel="noopener">AI-IT顧問契約</a>（キャンペーン中は商品代金無料）</p><!--/kurage-only-->
+<!--kurage-only--><p style="font-size:13px;margin-top:10px"><strong>このシステムを事務所・自治体・会社の名前で公開する:</strong> <a href="https://kappstore.exbridge.jp/app.php?id=162f155897390072&ref=krefuge" target="_blank" rel="noopener">買い切り 110,000円（税込）・ソースコード同梱（Kurage App Store）</a>／議員・政党事務所の方は <a href="/bousai-giin.html">地域防災情報サービス</a>、名古屋市内は <a href="https://exbridge.jp/ai-it-komon.html?ref=krefuge" target="_blank" rel="noopener">AI-IT顧問契約</a>（キャンペーン中は商品代金無料）</p><!--/kurage-only-->
 <p style="font-size:13px;margin-top:14px"><a href="map/"><b>地図で見る</b></a>（避難所を地図に表示・災害種別で絞り込み）</p>
 <p style="font-size:13px;margin-top:14px">主要都市から地域ページへ入る: <a href="area/kanagawa-yokohama">横浜</a>・<a href="area/aichi-nagoya">名古屋</a>・<a href="area/osaka-osaka">大阪</a>・<a href="area/hyogo-kobe">神戸</a>・<a href="area/fukuoka-fukuoka">福岡</a>・<a href="area/">地域一覧</a></p>
 <p class="src">出典: 国土地理院「指定緊急避難場所データ」（CC BY 4.0）を加工して作成 ／
@@ -648,7 +648,7 @@ button.go{padding:11px 20px;border:0;border-radius:9px;background:linear-gradien
  <input type="hidden" name="hazard" id="hzin" value="__HAZARD__">
  <button class="go" type="submit">移動</button>
 </form>
-<!--kurage-only--><p class="muted" style="margin-top:14px">このシステムは買い切りで自社サーバーに設置できます → <a href="https://kappstore.exbridge.jp/app.php?id=162f155897390072&amp;ref=krefuge-map" target="_blank" rel="noopener" style="color:#0a726b">Kurage 避難所マップ（税込55,000円・ソースコード同梱）</a></p><!--/kurage-only-->
+<!--kurage-only--><p class="muted" style="margin-top:14px">このシステムは買い切りで自社サーバーに設置できます → <a href="https://kappstore.exbridge.jp/app.php?id=162f155897390072&amp;ref=krefuge-map" target="_blank" rel="noopener" style="color:#0a726b">Kurage 避難所マップ（税込110,000円・ソースコード同梱）</a></p><!--/kurage-only-->
 </main>
 <script>
 var BASE='../', HZ='__HAZARD__';
@@ -845,7 +845,7 @@ def llms():
 
 ## 買い切り版
 - 商品ページ: https://kappstore.exbridge.jp/app.php?id=162f155897390072
-- 税込55,000円。ソースコード（MIT）・データ取り込みスクリプト・設置手順書を同梱。自社サーバーで動かせる。
+- 税込110,000円。ソースコード（MIT）・データ取り込みスクリプト・設置手順書を同梱。自社サーバーで動かせる。
 
 ## 関連（同じ運営の防災ツール）
 - 洪水・内水ハザードマップ: https://kurage.exbridge.jp/kflood.php/
